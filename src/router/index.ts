@@ -6,6 +6,8 @@ import SearchView   from "@/views/SearchView.vue"
 import LibraryView  from "@/views/LibraryView.vue"
 import ShellLayout from "@/views/ShellLayout.vue";
 import PlaylistView from "@/views/PlaylistView.vue";
+import UserView from "@/views/UserView.vue";
+import UsersView from "@/views/UsersView.vue"
 const routes = [
   {
     path: "/",
@@ -15,6 +17,8 @@ const routes = [
       {path: "search", name: "search", component: SearchView, meta: {requiresAuth : true}},
       {path: "library", name: "library", component: LibraryView, meta: {requiresAuth: true}},
       {path: "playlist/:id", name: "playlist", component: PlaylistView , props: true, meta: {requiresAuth: true}},
+      {path: "user/:id", name: "user" , component: UserView, props: true, meta: { requiresAuth: true}},
+      {path: "users", name: "users", component: UsersView, props: true, meta: {requiresAuth: true}}
     ],
   },
   {path: "/login", name: 'login', component: LoginView, meta: {guestOnly: true}},
