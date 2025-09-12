@@ -4,9 +4,10 @@
       v-if="!isAuthed"
       className="text-white flex-grow-1 d-flex justify-content-center align-items-start"
     >
-      <div class="w-25">You’re not logged in</div>
+      <div class="w-25 pt-5 mt-5 fs-5 me-4" >You’re not logged in</div>
     </div>
-    <div v-else>
+    <div v-else class="w-100">
+
       <div className="w-100 container-fluid py-1">
         <div className="d-flex align-items-end justify-content-end dropdown">
           <button
@@ -28,7 +29,7 @@
               <a href="/users" class="text-white text-decoration-none dropdown-item">Other Users</a>
             </li>
             <li>
-              <a href="/users" class="text-white text-decoration-none dropdown-item">Settings</a>
+              <a href="/settings" class="text-white text-decoration-none dropdown-item">Settings</a>
             </li>
             <li>
               <button @click="logout" class="text-white text-decoration-none dropdown-item">
@@ -42,7 +43,11 @@
             <h3 class="display-5 fw-bold m-0 mb-1 fs-2">Good Evening</h3>
           </div>
         </div>
+        <p>
+        <FontAwesomeIcon v-if="status === 'loading'" :icon="faSpinner" spin />
 
+        <FontAwesomeIcon v-if="status === 'success'" :icon="faCircleCheck" class="text-primary"/>
+        </p>
         <div class="border-0 card rounded-3 overflow-hidden w-100">
           <div
             className="row g-1 h-100 align-items-stretch justify-content-between d-flex gap-3 bg-dark "
@@ -119,7 +124,7 @@ import { useRouter } from 'vue-router'
 import { setToken, token } from '@/stores/auth'
 import { useUserStore } from '@/stores/user'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
-import { faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons'
+import { faMagnifyingGlass, faSpinner, faCircleCheck } from '@fortawesome/free-solid-svg-icons'
 import MusicPlayer from './MusicPlayer.vue'
 import { usePlaylistStore } from '@/stores/playlist'
 import { storeToRefs } from 'pinia'
@@ -129,7 +134,7 @@ const userProfile = ref<UserDto>()
 const loading = ref(false)
 const error = ref<unknown>(null)
 const playlistStore = usePlaylistStore()
-const { myPlaylists } = storeToRefs(playlistStore)
+const { myPlaylists, status } = storeToRefs(playlistStore)
 
 const userStore = useUserStore()
 const { users } = storeToRefs(userStore)
@@ -138,6 +143,7 @@ const router = useRouter()
 const isAuthed = computed(() => !!token.value)
 onMounted(async () => {
   await userStore.getUsers()
+  await playlistStore.fetchMyPlaylists();
 })
 function getCover(t: any) {
   return t.coverUrl

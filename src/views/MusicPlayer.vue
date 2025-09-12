@@ -20,7 +20,7 @@
           </button>
           <ul class="dropdown-menu dropdown-menu-dark bg-gradient border-0 shadow">
             <li v-for="p in userPlaylists" :key="p.id">
-              <button class="text-white border-0 dropdown-item">
+              <button class="text-white border-0 dropdown-item" @click="add2Playlist(p.id,currentSongId!)">
                 {{ p.name }} <font-awesome-icon icon="fa-solid fa-plus" />
               </button>
             </li>
@@ -28,7 +28,7 @@
         </div>
         <div class="position-absolute top-50 start-50 translate-middle z-2 ">
           <div class="d-flex align-items-center gap-3 flex-nowrap">
-            <button class="btn btn-link btn-sm text-white p-0">
+            <button class="btn btn-link btn-sm text-white p-0" @click="shuffleSongs()">
               <FontAwesomeIcon :icon="faShuffle" class="fs-5" />
             </button>
 
@@ -45,7 +45,7 @@
           <button class="btn btn-link btn-sm text-white p-0" @click="songStore.next()">
             <FontAwesomeIcon :icon="faForward"  class="fs-5"/>
           </button>
-          <button class="btn btn-link btn-sm text-white p-0">
+          <button class="btn btn-link btn-sm text-white p-0" @click="onSongEnd()">
             <FontAwesomeIcon :icon="faRepeat" class="fs-5" />
           </button>
           </div>
@@ -111,16 +111,42 @@ import {
   faCommentDots
 } from '@fortawesome/free-solid-svg-icons'
 import { useSongStore, type TrackDto } from '@/stores/song'
+import { usePlaylistStore } from '@/stores/playlist'
 const userPlaylists = ref<PlaylistDto[]>([])
 const loading = ref(false)
 const error = ref<unknown>(null)
 const songStore = useSongStore()
-const { songsById, currentSongId, progressSec, volume, playing, currentUrl } =
+const playlistStore = usePlaylistStore();
+const { songsById, currentSongId, progressSec, volume, playing, currentUrl, mySongIds } =
   storeToRefs(songStore)
 const currentSong = computed<TrackDto | null>(() => {
   const id = currentSongId.value
   return id != null ? (songsById.value[id] ?? null) : null
 })
+async function add2Playlist(playlistId: number, songId: number){
+  await playlistStore.addTrackToPlaylist(playlistId, songId);
+
+}
+const repeatOne = ref(false);
+function shuffle<T>(arr: T[]): T[] {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+function shuffleSongs() {
+  mySongIds.value = shuffle(mySongIds.value);
+  currentSongId.value = mySongIds.value[0]
+}
+function onSongEnd() {
+  if (repeatOne.value && songStore.currentSongId) {
+    songStore.toggle(songStore.currentSongId); // replay same song
+  } else {
+    songStore.next(); // normal behavior
+  }
+}
 const player = ref<HTMLAudioElement | null>(null)
 const durationSec = ref(0)
 function format(sec: number) {

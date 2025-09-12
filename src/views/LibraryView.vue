@@ -2,7 +2,7 @@
   <div class="">
     <div class="container-fluid">
       <div class="library-header bg-secondary">
-        <h5 class="m-0 text-white">Library</h5>
+        <h5 class="m-0 text-white">Library <FontAwesomeIcon :icon="faSpinner" v-if="status === 'loading'" spin /> <FontAwesomeIcon v-if="status === 'success'" :icon="faCircleCheck" class="text-primary"/></h5>
         <button class="btn btn-light btn-sm" @click="showModal = true">+ Add Song</button>
       </div>
 
@@ -93,7 +93,7 @@ import { useSongStore } from '@/stores/song'
 import { useUserStore } from '@/stores/user'
 import { usePlaylistStore } from '@/stores/playlist'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
-import { faEllipsis, faPlus, faMinus } from '@fortawesome/free-solid-svg-icons'
+import { faEllipsis, faPlus, faMinus, faSpinner, faCircleCheck } from '@fortawesome/free-solid-svg-icons'
 import type { TrackDto } from '@/stores/song'
 import { getAudioDuration } from '@/helpers/getAudioDuration'
 import { formatDuration } from '@/helpers/getAudioDuration'
@@ -104,7 +104,7 @@ const artist = ref('')
 const playlistStore = usePlaylistStore()
 const songStore = useSongStore()
 const { myPlaylists } = storeToRefs(playlistStore)
-const { songsById, mySongIds, currentSongId } = storeToRefs(songStore)
+const { songsById, mySongIds, currentSongId, status } = storeToRefs(songStore)
 const { user } = storeToRefs(userStore)
 const durations = ref<Record<number, number>>({})
 const audioRefs = ref<Record<number, HTMLAudioElement | undefined>>({})
@@ -122,6 +122,7 @@ async function _addTrackToPlaylist(playlistId: number, songId: number){
     console.error(e);
   }
 }
+
 async function handleFile(e: Event) {
   const target = e.target as HTMLInputElement
   const f = target.files?.[0] ?? null
@@ -146,7 +147,7 @@ async function saveSong() {
   }
 }
 async function removeSong(id: number) {
-  await songStore.deleteSong(id)
+  await songStore.removeSongToLibrary(id)
   if (user.value) await songStore.fetchMySongs(user.value.id)
 }
 async function fetchDurations(songs: TrackDto[]) {

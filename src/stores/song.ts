@@ -66,6 +66,12 @@ export const useSongStore = defineStore('song', {
         throw e
       }
     },
+    async addSongToLibrary2(id: number){
+      this.error = null;
+      this.status = 'loading';
+      await api.post(`/library/addSong/${id}`);
+      this.status = 'success';
+    },
     async addSongToLibrary(id: number){
       this.error = null;
       this.status = 'loading';
@@ -119,7 +125,7 @@ export const useSongStore = defineStore('song', {
     },
     async toggle(id? : number){
       if(id != null && id !== this.currentSongId) return this.play(id);
-      if(this.playing) this.pause();
+      if(this.playing) {this.pause(); return;};
 
       const targetId = id ?? this.currentSongId;
       if(targetId == null) return;
@@ -144,7 +150,7 @@ export const useSongStore = defineStore('song', {
     setProgress(p : number){
       this.progressSec = Math.max(0, p);
     },
-    
+
     async fetchMySongs(userId: number | null) {
       this.status = 'loading'; this.error = null
       try {
@@ -159,5 +165,21 @@ export const useSongStore = defineStore('song', {
         this.error = e?.response?.data?.message ?? e?.message ?? 'Failed to load songs'
       }
     },
+    async fetchPlaylistSongs(playlistId: number, userId: number){
+      this.status = 'loading';
+      this.error = null;
+      try{
+
+        const {data} = await api.get<TrackDto[]>(`/playlist/${playlistId}/user/${userId}`)
+
+        const byId: Record<number, TrackDto> = {}
+        const ids = data.map(s => (byId[s.id] = s, s.id))
+        this.$patch({ songsById: byId, mySongIds: ids })
+        this.status = 'success';
+      }catch(e : any){
+        this.status = 'error'
+        this.error = e?.message ?? "Failed to fetch tracks";
+      }
+    }
   }
 })

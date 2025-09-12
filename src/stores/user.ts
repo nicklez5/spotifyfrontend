@@ -80,7 +80,8 @@ export const useUserStore = defineStore('user', {
         this.status = 'error'
         this.error = e?.message ?? "Failed to fetch own details";
       }
-    }
+    },
+    
 
   }
 })

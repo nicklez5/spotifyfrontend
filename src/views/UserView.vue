@@ -20,7 +20,7 @@
             className="row g-1 h-100 align-items-stretch justify-content-between d-flex gap-3 bg-dark"
           >
             <RouterLink
-              :to="{ name: 'playlist', params: { id: t.id } }"
+              :to="{ name: 'playlist-user', params: { id: t.id, userId: props.id} }"
               class="side-link2 text-decoration-none text-reset col-auto d-flex align-items-center gap-3 playlist-tile text-decoration-none text-reset rounded-3"
               active-class="is-active"
               exact-active-class="is-active"
@@ -44,7 +44,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue'
 import { setToken, token } from '@/stores/auth'
-import { useUserStore, type UserPublicDto } from '@/stores/user'
+import { useUserStore, type MeDto, type UserPublicDto } from '@/stores/user'
 import { usePlaylistStore } from '@/stores/playlist'
 import { storeToRefs } from 'pinia'
 const props = defineProps<{ id: number }>()
@@ -71,7 +71,14 @@ watch(
 const fullName = computed(() => byId.value[props.id]?.fullName ?? '...')
 onMounted(async () => {
   await playlistStore.fetchUserPlaylists(props.id)
+
+})
+onMounted(async () => {
   await playlistStore.fetchUserPlaylistsWithSongs(props.id)
+})
+onMounted(() => {
+  // If userStore.user is null, create an object first, then set id
+  (userStore.user ??= {} as MeDto).id = props.id
 })
 const { myPlaylists } = storeToRefs(playlistStore)
 </script>

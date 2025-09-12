@@ -1,7 +1,13 @@
 <template>
   <div className=" playlist_bg " >
+
     <div className="d-flex ms-3 ">
+      <p class="position-absolute">
+      <FontAwesomeIcon v-if="status === 'loading'" :icon="faSpinner" spin />
+      <FontAwesomeIcon v-if="status === 'success'" :icon="faCircleCheck" class="text-primary"/>
+      </p>
     <div className=" mt-5 align-items-start justify-content-start">
+
       <CoverUploader
         :playlist-id="props.id"
         :cover-url="coverUrl"
@@ -10,22 +16,22 @@
     </div>
     <div className="d-flex mt-4">
       <div className="d-flex mb-5 pt-5 ms-3 flex-column align-items-start justify-content-center">
-        Public Playlist
+        {{ isPrivate ? "Private Playlist" : "Public Playlist" }}
         <br/>
         <h1 className="fw-bold h1 display-3 mt-2">{{ title }}</h1>
         <p>{{ description || 'No description yet' }}</p>
          <div className="d-flex  align-items-center mt-4 ">
         <img src="../../images/profilepic.jpg" height="35px" width="50px" class="rounded-circle"/>
-        <p className="fs-5 ms-3 fw-bold">{{ username }}</p>
+        <p className="fs-5 ms-3 fw-bold">{{ username2 }}</p>
         </div>
       </div>
 
     </div>
     </div>
   </div>
-  <div class="d-flex">
-  <button class="rounded-circle border-0 spotify_button py-3 px-4 ms-4 mt-2" @click="togglePlay" :aria-label="isPlaying ? 'Pause' : 'Play'">
-    <FontAwesomeIcon :icon="isPlaying ? faPause: faPlay"/>
+  <div class="d-flex" v-if="mySongIds && mySongIds.length">
+  <button class="rounded-circle border-0 spotify_button py-3 px-4 ms-4 mt-2" @click="toggleFirstSong()" :aria-label="isPlaying ? 'Pause' : 'Play'">
+    <FontAwesomeIcon :icon="isPlaying2 ? faPause: faPlay"/>
   </button>
   <audio ref="audioEl" :src="currentSrc"></audio>
   <div class="dropdown d-flex align-items-center ms-3">
@@ -67,22 +73,23 @@
     <div class="col-2">Action</div>
   </div>
 
-    <section v-if="tracks && tracks.length">
+    <section v-if="mySongIds && mySongIds.length">
     <ul class="list-unstyled m-0">
-      <div v-for="(t,i) in tracks" :key="t.id ?? i" class="py-2 d-flex align-items-center border-bottom">
-        <div class="text-white col-1">{{ i+1 }}</div>
+      <div v-for="t in mySongIds"  class="py-2 d-flex align-items-center border-bottom">
+        <div class="text-white col-1">{{ t }}</div>
         <div class="col-3">
-          <div class="fw-semibold">{{ t.title }}</div>
-          <div class="small text-secondary">{{ t.artist }}</div>
+          <div class="fw-semibold">{{ songsById[t].title }}</div>
+          <div class="small text-secondary">{{ songsById[t].artist }}</div>
         </div>
         <div class="col-2">
-          <div class="fw-semibold">{{ bytesToMB(t.sizeBytes).toPrecision(3)  + " MB" }}</div>
+          <div class="fw-semibold">{{ bytesToMB(songsById[t].sizeBytes).toPrecision(3)  + " MB" }}</div>
         </div>
-        <div class="col-2">{{ t.contentType }}</div>
-        <div class="col-2">{{ (durations[t.id]/60).toFixed(2)  ?? "-"}} min</div>
+        <div class="col-2">{{ songsById[t].contentType }}</div>
+        <div class="col-2">{{ (durations[songsById[t].id]/60).toFixed(2)  ?? "-"}} min</div>
         <div class="col-2">
-          <button class="btn btn-sm btn-primary" @click="songStore.toggle(t.id)" :aria-label="isPlayingInner ? 'Pause' : 'Play'"> {{ songStore.currentSongId === t.id && songStore.playing  ? '⏸ Pause' : '▶ Play' }}</button>
-          <button class="btn btn-sm btn-danger" @click="toggleRemove(t.id)"><FontAwesomeIcon :icon="faMinus"/>Remove</button>
+          <button class="btn btn-sm btn-primary" @click="songStore.toggle(songsById[t].id)" :aria-label="isPlayingInner ? 'Pause' : 'Play'"> {{ songStore.currentSongId === songsById[t].id && songStore.playing  ? '⏸ Pause' : '▶ Play' }}</button>
+          <button class="btn btn-sm btn-danger" @click="toggleRemove(songsById[t].id)"><FontAwesomeIcon :icon="faMinus"/>Remove</button>
+          <button v-if="userId" class="btn btn-sm btn-success" @click="toggleAdd(songsById[t].id)"><FontAwesomeIcon :icon="faMinus"/>Add</button>
         </div>
 
       </div>
@@ -98,19 +105,19 @@ import {useRouter} from "vue-router"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
 import {onMounted, watch, computed,ref, onBeforeUnmount, reactive} from "vue"
 import { storeToRefs } from "pinia";
-import { faPlay,faPause, faEllipsis,faMinus } from "@fortawesome/free-solid-svg-icons";
-import { usePlaylistStore, type PlaylistDetailDto, type PlaylistDto, type TrackDto } from "@/stores/playlist";
+import { faPlay,faPause, faEllipsis,faMinus, faAdd } from "@fortawesome/free-solid-svg-icons";
+import { usePlaylistStore, type PlaylistDetailDto, type PlaylistDto } from "@/stores/playlist";
 import CoverUploader from "@/components/CoverUploader.vue";
 import { useUserStore, type MeDto } from "@/stores/user";
 import { getAudioDuration } from "@/helpers/getAudioDuration";
-import { useSongStore } from "@/stores/song";
-
-const props = defineProps<{ id: number }>()
+import { useSongStore ,type TrackDto} from "@/stores/song";
+import { faCircleCheck, faSpinner } from "@fortawesome/free-solid-svg-icons";
+const props = defineProps<{ id: number; userId? : number }>()
 const playlistStore = usePlaylistStore()
 const userStore = useUserStore();
 const songStore = useSongStore();
 const {myPlaylists, detailsByPlaylist,status, error, songs} = storeToRefs(playlistStore)
-const {currentSongId, songsById} = storeToRefs(songStore);
+const {currentSongId, songsById, mySongIds} = storeToRefs(songStore);
 const curId = computed(() => Number(props.id))
 const {user} = storeToRefs(userStore);
 const audioEl = ref<HTMLAudioElement | null>(null)
@@ -129,7 +136,18 @@ function bytesToMB(sizeBytes: number): number{
 function pauseAll() {
   Object.values(audioRefs.value).forEach(a => a?.pause())
 }
-
+const firstSongId = computed(() => mySongIds.value[0])
+const isCurrentSongPlaying = computed(() =>
+  firstSongId != null &&
+  songStore.currentSongId === firstSongId.value &&
+  songStore.playing
+);
+const isPlaying2 = computed(() => songStore.playing);
+function toggleFirstSong() {
+  if (firstSongId != null) {
+    songStore.toggle(firstSongId.value);
+  }
+}
 async function togglePlay(){
   const a = audioEl.value
   if(!a) return
@@ -145,10 +163,17 @@ async function togglePlay(){
     }
   }
 }
+async function toggleAdd(songId: number){
+  try{
+    await songStore.addSongToLibrary2(songId);
+  }catch(e:any){
+    console.error(e);
+  }
+}
 async function toggleRemove(songId: number){
   try{
     await playlistStore.removeTrackFromPlaylist(props.id, songId);
-    playlistStore.fetchTracks(props.id);
+    playlistStore.fetchTracks(props.id,props.userId!);
   }catch(e:any){
     console.error(e);
   }
@@ -193,7 +218,7 @@ async function togglePrivate(){
       isPrivate.value = false;
     }
   }
-  await playlistStore.fetchPlaylist(curId.value)
+  await playlistStore.fetchPlaylist(curId.value,userID.value!)
 }
 async function fetchDurations(songs: TrackDto[]) {
   for (const s of songs) {
@@ -209,41 +234,62 @@ async function deletePlaylist() {
   await playlistStore.fetchMyPlaylists();
   router.push({name: "home"})
 }
+
 const username = computed(() => (user.value as MeDto)?.fullName ?? "...")
-onMounted(async () => {
-  await userStore.GetMyInfo();
+const username2 = computed(() => {
+  const p1 = myPlaylists.value?.find(p => p.id === props.id)
+  return p1?.ownerName ?? '...'
 })
+const uid = props.userId ?? userStore.user!.id;
+onMounted(async () => {
+  if(!props.userId)
+  await userStore.GetMyInfo();
+  const uid = props.userId ?? userStore.user!.id;
+  await playlistStore.fetchMyPlaylists();
+  await playlistStore.fetchPlaylist(props.id, uid);
+  await playlistStore.fetchTracks(props.id, uid);
+  await playlistStore.fetchUserPlaylistsWithSongs(uid);
+  await playlistStore.fetchUserPlaylists(uid)
+  await songStore.fetchPlaylistSongs(props.id,uid);
+})
+const userID = computed(() =>
+  props.userId ?? (user.value as MeDto | undefined)?.id ?? userStore.user?.id
+)
+
 onMounted(() => {
   watch(
-    () => tracks.value,
+    () => Object.values(songsById.value),
     (newSongs) => {
-      if(newSongs.length) fetchDurations(newSongs)
+      if (newSongs.length > 0) fetchDurations(newSongs)
     },
-  {immediate: true}
+    { immediate: true },
   )
 })
-onMounted(async () => {
-  if (!myPlaylists.value.length) await playlistStore.fetchMyPlaylists()
-  await playlistStore.fetchPlaylist(props.id) // details for this page (optional)
-})
-onMounted(async () => {
-  playlistStore.fetchTracks(props.id);
-})
-
+// onMounted(async () => {
+//   if (!myPlaylists.value.length) await playlistStore.fetchMyPlaylists()
+//   //await playlistStore.fetchMyPlaylists()
+//   await playlistStore.fetchPlaylist(props.id,userID.value!) // details for this page (optional)
+// })
+// onMounted(async () => {
+//   if(!props.userId) await playlistStore.fetchTracks(props.id, userStore.user!.id);
+// })
+// onMounted(async () => {
+//   if(props.userId) await playlistStore.fetchUserPlaylistsWithSongs(props.userId)
+// })
 watch(
   () => curId.value,
   async (id) => {
-    if (!myPlaylists.value.length) await playlistStore.fetchMyPlaylists()
-    await playlistStore.fetchPlaylist(id)
-    await playlistStore.fetchTracks(id);     // should set detailsByPlaylists[id]
+    await songStore.fetchPlaylistSongs(id,uid) // should set detailsByPlaylists[id]
   },
   { immediate: true }
 )
-
+// onMounted(async() => {
+//   await playlistStore.fetchUserPlaylists(userID.value!)
+// })
 // prefer details map, fall back to list item
 type AnyPlaylist = PlaylistDetailDto | PlaylistDto
 
-const tracks = computed<TrackDto[]>(() => detailsByPlaylist.value[curId.value]?.tracks ?? []);
+//const tracks = computed<TrackDto[]>(() => songsById.value[curId.value]?.tracks ?? []);
 const details = computed<AnyPlaylist | null>(() =>
   myPlaylists.value.find((p:PlaylistDto) => p.id === curId.value) ?? null
 )
@@ -261,6 +307,9 @@ const title = computed(() =>
   details.value?.name ??
   (details.value as any)?.playlistName ?? '...'
 )
+onMounted(() => {
+  isPrivate.value = listItem.value?.visibility === 'PUBLIC' ? false : true;
+})
 const description = computed(() => listItem.value?.description ?? null)
 const formModal = ref<InstanceType<typeof ModalForm>| null>(null);
 const formData = reactive({
@@ -276,7 +325,7 @@ async function submitForm(){
  await playlistStore.setPlaylistName(props.id, formData.name ?? '');
 
  await playlistStore.setPlaylistDescription(props.id, formData.description ?? "")
- await playlistStore.fetchPlaylist(curId.value)
+ await playlistStore.fetchPlaylist(curId.value,userID.value!)
   formModal.value?.closeModal();
 
 }

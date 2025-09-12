@@ -5,7 +5,7 @@
     >
       <h4 class="col-5">Username</h4>
       <h4 class="col-3 text-center">Playlist Count</h4>
-      <h4 class="col-4 text-md-end">Date Joined</h4>
+      <h4 class="col-3 text-md-end">Date Joined</h4>
     </div>
     <br />
 
@@ -19,7 +19,7 @@
     >
       <div class="col-5">{{ u.fullName }}</div>
       <div class="col-3 text-center">{{ u.playlistCount }}</div>
-      <div class="col-4 text-md-end">{{ new Date(u.createdAt).toLocaleDateString() }}</div>
+      <div class="col-3 text-md-end">{{ new Date(u.createdAt).toLocaleDateString() }}</div>
     </RouterLink>
   </div>
 </template>

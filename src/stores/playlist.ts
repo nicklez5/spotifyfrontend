@@ -4,7 +4,7 @@ import { useUserStore } from "./user";
 export enum UploadStatus  { PENDING, UPLOADING,READY, FAILED}
 export type TrackDto = {id: number; title: string; artist: string; streamUrl : string; sizeBytes: number; contentType: string; durationSec: number; status: UploadStatus}
 export type PlaylistDto = { id: number; name: string; ownerName: string; visibility: string; description: string | null, coverUrl: string | null};
-export type PlaylistDetailDto = { id : number; name: string; ownerName: string, tracks : TrackDto[]}
+export type PlaylistDetailDto = { id : number; name: string; ownerName: string, coverUrl: string | null, tracks : TrackDto[]}
 export type CreatePlaylistDto = {
   name: string;
   description?: string | null;
@@ -97,6 +97,26 @@ export const usePlaylistStore = defineStore('playlist' , {
         this.error = e?.message ?? "Failed to load all my playlists"
       }
     },
+    async fetchPlaylistDetails(playlistId: number, userId: number){
+      this.status = 'loading';
+      this.error = null;
+      try{
+        const auth = useUserStore();
+
+        const {data} = await api.get<PlaylistDetailDto>(`/playlist/${playlistId}/user/${userId}/detail`)
+
+         const i = this.myPlaylists.findIndex(p => p.id === playlistId)
+        if (i !== -1) {
+          // Vue 3 is fine with direct index assignment, splice is also OK
+          this.myPlaylists[i] = { ...this.myPlaylists[i], ...data }
+          // or: this.myPlaylists.splice(i, 1, { ...this.myPlaylists[i], ...data })
+        }
+        this.status = 'success'
+      }catch(e : any){
+        this.status = 'error'
+        this.error = e?.message ?? "Failed to fetch songs from playlist";
+      }
+    },
     async fetchMyPlaylists(){
       this.status = 'loading';
       this.error = null;
@@ -108,6 +128,21 @@ export const usePlaylistStore = defineStore('playlist' , {
       catch(e : any){
         this.status = 'error'
         this.error = e?.message ?? "Failed to load all my playlists"
+      }
+    },
+    async searchPlaylists(searchTerm: string){
+      this.status = 'loading';
+      this.error = null;
+      try{
+        const {data} = await api.get<PlaylistDetailDto[]>('/playlist/search',{
+          params: {query: searchTerm}
+        })
+        this.playlistsWithSongs = data;
+        this.detailsByPlaylist = Object.fromEntries(data.map(d => [d.id,d]))
+        this.status = 'success'
+      }catch(e : any){
+        this.status = 'error'
+        this.error = e?.message ?? "Failed to serach playlists"
       }
     },
     async fetchUserPlaylistsWithSongs(userId: number){
@@ -135,11 +170,13 @@ export const usePlaylistStore = defineStore('playlist' , {
         this.error = e?.message ?? "Failed to fetch user playlists"
       }
     },
-    async fetchPlaylist(playlistId: number){
+    async fetchPlaylist(playlistId: number, userId: number){
       this.status = 'loading';
       this.error = null;
       try{
-        const {data} = await api.get<PlaylistDto>(`/playlist/${playlistId}/info`)
+        const auth = useUserStore();
+
+        const {data} = await api.get<PlaylistDto>(`/playlist/${playlistId}/user/${userId}/info`)
 
          const i = this.myPlaylists.findIndex(p => p.id === playlistId)
         if (i !== -1) {
@@ -187,11 +224,13 @@ export const usePlaylistStore = defineStore('playlist' , {
         this.error = e?.message ?? "Failed to fetch songs from playlist";
       }
     },
-    async fetchTracks(playlistId: number){
+
+    async fetchTracks(playlistId: number, userId: number){
       this.status = 'loading';
       this.error = null;
       try{
-        const {data} = await api.get<TrackDto[]>(`/playlist/${playlistId}/tracks`)
+
+        const {data} = await api.get<TrackDto[]>(`/playlist/${playlistId}/user/${userId}`)
 
         const prev = this.detailsByPlaylist[playlistId] ?? { tracks: [] }
         this.$patch({

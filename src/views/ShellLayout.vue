@@ -57,7 +57,7 @@
     <!-- Main content -->
     <main class="app-content flex-grow-1 p-0 bg-dark text-white d-flex justify-content-center align-items-start">
       <div class="w-100">
-        <RouterView />
+        <RouterView v-if="booted"/>
       </div>
     </main>
   </div>
@@ -70,7 +70,7 @@
 
 <script setup>
 import ModalForm from './PlaylistModal.vue';
-
+import { useUserStore } from '@/stores/user';
 import { usePlaylistStore } from '@/stores/playlist';
 import { ref , computed, onMounted, reactive, toRaw, watch} from 'vue';
 import { useRouter } from 'vue-router';
@@ -83,12 +83,18 @@ const activeLink = ref('home')
 const router = useRouter();
 const isAuthed = computed(() => !!token.value)
 const playlistStore = usePlaylistStore();
+const userStore = useUserStore();
+const {user} = storeToRefs(userStore);
+
 const {myPlaylists, playlistsWithSongs} = storeToRefs(playlistStore);
 const safePlaylists = computed(() =>
   (myPlaylists.value ?? []).filter(p => p && p.id != null)
 )
-onMounted(() => {
-  playlistStore.fetchMyPlaylists();
+const booted = ref(false);
+onMounted( async () => {
+  await playlistStore.fetchMyPlaylists();
+  await userStore.GetMyInfo();
+  booted.value = true;
 })
 
 const formModal = ref(null);
