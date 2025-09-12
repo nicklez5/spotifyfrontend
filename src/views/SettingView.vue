@@ -2,7 +2,7 @@
   <div class="container d-flex justify-content-center align-items-center">
     <form class="card w-75 rounded-5 shadow-sm" @submit.prevent="onSubmit">
       <div class="mt-2">
-        <img src="../../../images/spotify_logo.png" class="d-block mx-auto" style="width:140px; height:auto;"/>
+        <img src="../../public/images/spotify_logo.png" class="d-block mx-auto" style="width:140px; height:auto;"/>
         <h1 class="text-center fw-bold text-white mb-4 display-5">Spotify Settings</h1>
       </div>
       <div>

@@ -3,7 +3,7 @@
     <header v-if="!isAuthed" class="nav gap-5 d-flex justify-content-between">
       <nav class="navbar navbar-expand-lg navbar-dark bg-black border-bottom w-100">
         <a class="navbar-brand ms-4 fs-3" href="/">
-          <img src="../images/spotify_logo.png" style="height: 65px; width: 65px" class="bg-dark" /> Home
+          <img src="../public/images/spotify_logo.png" style="height: 65px; width: 65px" class="bg-dark" /> Home
         </a>
         <button
           class="navbar-toggler"

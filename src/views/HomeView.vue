@@ -17,7 +17,7 @@
             aria-expanded="false"
           >
             <img
-              src="../../images/profilepic.jpg"
+              src="../../public/images/profilepic.jpg"
               height="40px"
               width="70px"
               class="rounded-circle"
@@ -78,7 +78,7 @@
               style="width: 450px; background-color: #404040"
             >
 
-                <img src="../../images/eng3.jpg" height="104px" />
+                <img src="../../public/images/eng.jpg" height="104px" />
                 <h4
                   className="text-nowrap text-center justify-content-center align-items-center d-flex  h-100 ps-4 text-white fs-5"
                 >

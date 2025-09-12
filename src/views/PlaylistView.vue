@@ -21,7 +21,7 @@
         <h1 className="fw-bold h1 display-3 mt-2">{{ title }}</h1>
         <p>{{ description || 'No description yet' }}</p>
          <div className="d-flex  align-items-center mt-4 ">
-        <img src="../../images/profilepic.jpg" height="35px" width="50px" class="rounded-circle"/>
+        <img src="../../public/images/profilepic.jpg" height="35px" width="50px" class="rounded-circle"/>
         <p className="fs-5 ms-3 fw-bold">{{ username2 }}</p>
         </div>
       </div>

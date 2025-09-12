@@ -3,7 +3,7 @@
 
   <form className="card w-50 rounded-5" @submit.prevent="onSubmit">
   <div className="my-2">
-     <img src="../../../images/spotify_logo.png" class="d-block mx-auto " style="width:180px;height:auto;"/>
+     <img src="../../public/images/spotify_logo.png" class="d-block mx-auto " style="width:180px;height:auto;"/>
      <h1 className="text-center  fw-bold text-white mb-4">Spotify</h1>
   </div>
   <div className="d-flex flex-column  ">

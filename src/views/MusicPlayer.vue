@@ -2,7 +2,7 @@
   <div className="d-flex w-100 bg-black player-bar">
     <div className="d-flex flex-column mb-2 justify-content-start align-items-start">
       <div className="p-2 d-flex">
-        <img src="../../images/album_cover.jpg" height="110px" width="110px" className="p-3" />
+        <img src="../../public/images/album_cover.jpg" height="110px" width="110px" className="p-3" />
         <div
           className="d-flex align-items-start justify-content-center flex-column"
           style="line-height: 0.8"
